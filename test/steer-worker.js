@@ -83,6 +83,19 @@ const asked = (messages, text) => messages.some(m => m.role === 'user' && typeof
     assert.ok(h.events.some(e => e.t === 'notice' && /Tarea larga/.test(e.text)));
   }
   {
+    // More than the old 240-round wall, with over three virtual hours of successful work.
+    const h = harness();
+    h.context.clock = 1000;
+    vm.runInContext('const originalReader = Tools.read_file; Date.now = () => clock; Tools.read_file = async args => ({ content: "line " + args.start_line });', h.context);
+    h.context.responses = [...Array.from({ length: 300 }, (_, i) => () => { h.context.clock += 40000; return read(i + 1); }), answer('Terminado después de tres horas.')];
+    await h.run();
+    const end = h.events.at(-1);
+    assert.equal(end.stopReason, 'done');
+    assert.ok(end.elapsedMs >= 3 * 60 * 60 * 1000, 'the session survives hours of progress');
+    assert.equal(h.context.capturedRequests.length, 301);
+    vm.runInContext('Tools.read_file = originalReader;', h.context);
+  }
+  {
     // No progress at the checkpoint (the same failing call again and again) still stops.
     const h = harness();
     const same = { text: '', toolCalls: [{ id: 'x', name: 'read_file', arguments: JSON.stringify({ path: 'no-existe.txt' }) }], usage: {}, finishReason: 'tool_calls' };

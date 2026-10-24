@@ -36,6 +36,8 @@ const port = process.parentPort;
 const post = (ev) => { try { port.postMessage(ev); } catch { /* app went away */ } };
 
 const MAX_FAILED_ROUNDS = 4;
+const MAX_SESSION_ROUNDS = 2400;
+const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
 // Real context windows of the Code engines (tokens). The vendored CLI modules assume 1M, which made
 // long sessions fail on every request; compaction starts at 70 % of the real window.
 const { liquid55Live, gas55Live } = require('./vendor/config');
@@ -342,11 +344,12 @@ function streamCompletion(auth, { model = DEFAULT_MODEL, effort, messages, tools
     const payload = JSON.stringify(body);
     let settled = false;
     let req = null;
+    let partialResult = () => null;
     const finish = (err, value) => {
       if (settled) return;
       settled = true;
       if (signal) signal.removeEventListener('abort', onAbort);
-      if (err) reject(err); else resolve(value);
+      if (err) { const partial = partialResult(); if (partial) err.partial = partial; reject(err); } else resolve(value);
     };
     const onAbort = () => { try { req && req.destroy(); } catch { /* noop */ } finish(new Error('ABORTED')); };
 
@@ -380,12 +383,24 @@ function streamCompletion(auth, { model = DEFAULT_MODEL, effort, messages, tools
       let finishReason = null;
       let usage = null;
       const calls = new Map();
+      partialResult = () => (text || calls.size) ? {
+        text, usage, finishReason: 'incomplete',
+        toolCalls: [...calls.entries()].sort((a, b) => a[0] - b[0]).map(([, c], i) => ({
+          id: c.id || `cut_${Date.now().toString(36)}_${i}`, name: c.name, arguments: c.arguments,
+        })),
+      } : null;
       const decoder = new StringDecoder('utf8');
       const handle = (data) => {
         if (data === '[DONE]') return;
         let parsed;
         try { parsed = JSON.parse(data); } catch { return; }
-        if (parsed.error) throw new Error(typeof parsed.error === 'string' ? parsed.error : (parsed.error.message || 'Error del modelo'));
+        if (parsed.error) {
+          const detail = parsed.error;
+          const err = new Error(typeof detail === 'string' ? detail : (detail.message || 'Error del modelo'));
+          err.retryable = detail?.type === 'server_error' || detail?.type === 'upstream_error';
+          err.nonRetryable = detail?.non_retryable === true;
+          throw err;
+        }
         if (parsed.usage) usage = parsed.usage;
         const choice = parsed.choices?.[0];
         if (!choice) return;
@@ -438,9 +453,22 @@ function streamCompletion(auth, { model = DEFAULT_MODEL, effort, messages, tools
       signal.addEventListener('abort', onAbort, { once: true });
     }
     req.on('timeout', () => req.destroy(new Error('El motor no respondió a tiempo.')));
-    req.on('error', (err) => finish(new Error(err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN' ? 'Sin conexión con deiza.org.' : err.message)));
+    req.on('error', (err) => {
+      const error = new Error(err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN' ? 'Sin conexión con deiza.org.' : err.message);
+      error.code = err.code;
+      finish(error);
+    });
     req.write(payload);
     req.end();
+  });
+}
+
+function waitRetry(ms, signal) {
+  return new Promise((resolve, reject) => {
+    if (signal?.aborted) return reject(new Error('ABORTED'));
+    const onAbort = () => { clearTimeout(timer); signal?.removeEventListener('abort', onAbort); reject(new Error('ABORTED')); };
+    const timer = setTimeout(() => { signal?.removeEventListener('abort', onAbort); resolve(); }, ms);
+    signal?.addEventListener('abort', onAbort, { once: true });
   });
 }
 
@@ -452,14 +480,20 @@ async function streamWithRetry(auth, params) {
     try {
       if (attempt) {
         post({ t: 'status', text: `Reconectando con el motor (${attempt}/${delays.length})…`, kind: 'thinking' });
-        await new Promise(r => setTimeout(r, delays[attempt - 1]));
+        await waitRetry(delays[attempt - 1], params.signal);
       }
       return await streamCompletion(auth, params);
     } catch (err) {
       last = err;
       const msg = String(err.message || '');
       if (params.signal?.aborted || ['ABORTED', 'AUTH_EXPIRED', 'PLAN_REQUIRED', 'USAGE_LIMIT', 'MODEL_LIMIT'].includes(msg)) throw err;
-      const transient = /timeout|tiempo|cerró antes|interrumpid|aborted|econnreset|econnrefused|epipe|reset|socket|upstream|502|503|504|conexión|solicitado/i.test(msg)
+      if (err.partial) {
+        // No tool has run yet. Let the loop record non-execution and request fresh, complete calls.
+        post({ t: 'notice', text: 'La conexión se ha interrumpido. Conservo el progreso y continúo.' });
+        return err.partial;
+      }
+      if (err.nonRetryable) throw err;
+      const transient = err.retryable || err.status === 429 || /timeout|tiempo|cerró antes|interrumpid|aborted|econnreset|econnrefused|epipe|reset|socket|upstream|502|503|504|conexión|solicitado|no est[aá] disponible|unavailable|temporarily/i.test(msg)
         || /ECONNRESET|ECONNREFUSED|EPIPE|ETIMEDOUT|EAI_AGAIN/.test(String(err.code || ''))
         || (err.status >= 500);
       if (!transient) throw err;
@@ -685,16 +719,21 @@ async function run(msg) {
   // Long autonomous work: the effort's round budget is a checkpoint, not a wall. While the agent
   // keeps making real progress (new successful tool results) it gets another block of rounds.
   let budget = E.maxTurns;
-  const hardBudget = E.maxTurns * 6;
+  const hardBudget = MAX_SESSION_ROUNDS;
   let progressAtCheckpoint = -1;
   try {
     while (true) {
       if (abort.signal.aborted) { stopReason = 'aborted'; break; }
+      if (Date.now() - startedAt >= MAX_SESSION_MS) {
+        stopReason = 'max_turns';
+        post({ t: 'notice', text: 'Sesión guardada tras ocho horas de trabajo. Puedes continuar desde este punto.' });
+        break;
+      }
       if (stats.rounds >= budget) {
         const progress = completion.state().progress;
         if (budget >= hardBudget || progress <= progressAtCheckpoint) break;
         progressAtCheckpoint = progress;
-        budget += E.maxTurns;
+        budget = Math.min(hardBudget, budget + E.maxTurns);
         const comp = compactContext(messages, { force: true });
         post({ t: 'notice', kind: 'long', text: `Tarea larga: Deiza sigue trabajando por su cuenta${comp.compacted ? ' (contexto compactado)' : ''}.` });
       }
@@ -849,7 +888,7 @@ async function run(msg) {
 
       if (!toolCalls.length) {
         if (truncated && continuations < E.continuations) {
-          if (result.finishReason === 'length') publishCandidate();
+          publishCandidate();
           continuations++;
           messages.push({ role: 'user', content: 'Tu respuesta se cortó por el límite de longitud. Continúa exactamente donde lo dejaste, sin repetir nada. Si estabas escribiendo un archivo, hazlo con las herramientas (write_file + append_file por partes).' });
           continue;
