@@ -967,7 +967,7 @@ function createBrowserController({ getOwner = () => null, onStopAgent = () => {}
         if (action === 'click') await run('browser_click', { x: Number(args.x), y: Number(args.y), settle_ms: 220 });
         else if (action === 'type') {
           await run('browser_type', { text: String(args.text || ''), replace: Boolean(args.clear), settle_ms: 60 });
-          if (args.submit) await run('browser_key', { key: 'Enter', settle_ms: 700 });
+          if (args.submit) await run('browser_key', { key: 'Enter', settle_ms: 280 });
         } else if (action === 'key') await run('browser_key', { key: String(args.key || ''), settle_ms: 250 });
         else if (action === 'scroll') await run('browser_scroll', { delta_y: Number(args.dy) || 700, settle_ms: 220 });
         else if (action === 'drag') await run('browser_drag', { from_x: Number(args.x1), from_y: Number(args.y1), to_x: Number(args.x2), to_y: Number(args.y2), settle_ms: 300 });

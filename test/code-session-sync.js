@@ -42,7 +42,7 @@ function harness() {
     };
     if (name === './env') return { resolveShellEnv: async () => ({}) };
     if (name === './preview') return {};
-    if (name === './computer-host') return { cancelSession() {}, close() {} };
+    if (name === './computer-host') return { cancelSession() {}, close() {}, say() {}, agentState() {} };
     if (name === './code-attachments') return { createAttachmentStore: () => null };
     return nativeRequire(name);
   };

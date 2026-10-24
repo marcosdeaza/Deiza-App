@@ -17,6 +17,7 @@ if (location.protocol === 'file:') {
     platform: process.platform,
     version,
     openCode: () => ipcRenderer.send('app:set-mode', 'code'),
+    openCodeTask: (text) => ipcRenderer.invoke('chat:launch-code', String(text || '').slice(0, 32000)),
     notify: (title, body) => ipcRenderer.send('chat:notify', { title: String(title || ''), body: String(body || '') }),
     // local browser v1: Deiza Work's browser runs on this computer (full screen, Deiza's pointer)
     workBrowser: (payload) => ipcRenderer.invoke('chat:work-browser', payload),

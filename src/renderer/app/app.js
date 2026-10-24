@@ -2937,7 +2937,11 @@ async function boot() {
   deiza.on('code:command', (cmd) => {
     if (cmd === 'new-session') startNew(S.cur ? S.cur.folder : null);
     else if (cmd === 'open-folder') deiza.code.pickFolder().then(f => f && startNew(f));
-    else if (cmd && cmd.open) openSession(cmd.open);
+    else if (cmd && cmd.open) {
+      // Keep the dictated instruction as a draft until the user reviews it in the chosen project.
+      if (typeof cmd.draft === 'string') S.drafts.set(cmd.open, cmd.draft);
+      openSession(cmd.open);
+    }
     // the open session changed on another device (sync): redraw it, unless it is busy here
     else if (cmd && cmd.reload && S.cur && S.cur.id === cmd.reload && !S.cur.running) openSession(cmd.reload, true);
   });

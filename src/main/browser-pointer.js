@@ -95,7 +95,7 @@ async function pointerProgram(op) {
   if (Number.isFinite(op.x) && Number.isFinite(op.y)) {
     const x = clampX(op.x), y = clampY(op.y);
     const dx = x - p.x, dy = y - p.y, dist = Math.hypot(dx, dy);
-    const ms = reduce || dist < 2 ? 0 : Number.isFinite(op.ms) ? op.ms : Math.round(Math.min(340, Math.max(110, 70 + dist * 0.3)));
+    const ms = reduce || dist < 2 ? 0 : Number.isFinite(op.ms) ? op.ms : Math.round(Math.min(140, Math.max(45, 30 + dist * 0.12)));
     if (ms > 0) {
       // A slight arc reads as a hand moving, not a teleport along a ruler.
       const bend = op.kind === 'drag' ? 0 : Math.min(48, dist * 0.07);

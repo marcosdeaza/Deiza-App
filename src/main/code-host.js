@@ -288,6 +288,21 @@ function createSession(folder, mode, model, effort) {
   return meta(doc);
 }
 
+/** A chat command can create a separate Code session without interrupting any existing one. */
+async function launchFromChat(text) {
+  const input = String(text || '').trim().slice(0, 32000);
+  if (!auth.getToken()) return { error: 'auth' };
+  if (!input) return { error: 'empty' };
+  const picked = await dialog.showOpenDialog(ctx.getWindow(), {
+    title: T('Elige la carpeta del proyecto'), properties: ['openDirectory', 'createDirectory'], buttonLabel: T('Abrir'),
+  });
+  if (picked.canceled || !picked.filePaths[0]) return { error: 'cancelled' };
+  const doc = createSession(path.resolve(picked.filePaths[0]));
+  ctx.setMode('code');
+  ctx.send('code:command', { open: doc.id, draft: input });
+  return { ok: true, id: doc.id };
+}
+
 function saveAttachments(id, images) {
   const out = [];
   const dataUrls = [];
@@ -1070,4 +1085,4 @@ function setPref(key, value) {
   else if (key === 'defaultEffort' && EFFORTS.includes(value)) prefs.set('defaultEffort', value);
 }
 
-module.exports = { init, setupIpc, shutdown, invalidateSkills, setPref, abort, message, transcribe, isBusy: () => running.size > 0 };
+module.exports = { launchFromChat, init, setupIpc, shutdown, invalidateSkills, setPref, abort, message, transcribe, isBusy: () => running.size > 0 };

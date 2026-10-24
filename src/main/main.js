@@ -745,6 +745,7 @@ function setupIpc() {
     if (!res.ok) return { error: res.body.error || 'server' };
     return res.body;
   });
+  ipcMain.handle('chat:launch-code', (e, text) => fromChat(e) ? codeHost.launchFromChat(text) : { error: 'forbidden' });
   ipcMain.on('app:set-mode', (e, next) => { if (fromApp(e) || fromChat(e)) setMode(next); });
   ipcMain.on('chat:go', (e, action) => {
     if (!fromApp(e) || !chatView) return;
