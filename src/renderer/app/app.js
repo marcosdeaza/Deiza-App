@@ -151,7 +151,7 @@ const S = {
   mode: 'chat', theme: 'dark', platform: 'darwin', home: '', auth: { signedIn: false, user: null },
   sessions: [], recents: [], cur: null, loading: null, loadVersion: 0, loadingEvents: [],
   pendingFolder: null, defaultMode: localStorage.getItem('deiza:code:mode') || 'build',
-  model: 'deiza-solid-5', effort: 'medium', language: 'es',
+  model: 'deiza-solid-5.5', effort: 'medium', language: 'es',
   drafts: new Map(), images: [], attachments: [], attachmentDrafts: new Map(), attachmentPending: 0,
   status: null, statusTimer: null,
   usage: null,
@@ -168,13 +168,18 @@ const GAS55_AT = '2026-10-18T17:00:00+02:00';
 const gas55Live = (now = Date.now()) => now >= Date.parse(GAS55_AT);
 const LIQUID55_AT = '2026-10-12T00:00:00+02:00';
 const liquid55Live = (now = Date.now()) => now >= Date.parse(LIQUID55_AT);
+// Liquid 6: midnight from Thursday 12 to Friday 13 November 2026 in Madrid, the same instant everywhere.
+const LIQUID6_AT = '2026-11-13T00:00:00+01:00';
+const liquid6Live = (now = Date.now()) => now >= Date.parse(LIQUID6_AT);
 const isGas55Model = (model) => gas55Live() && ['deiza-gas', 'deiza-gas-5.5'].includes(model);
 const gas55Effort = () => { try { const e = localStorage.getItem('deiza:code:gas55-effort'); return ['low', 'medium', 'high', 'ultra', 'max'].includes(e) ? e : 'low'; } catch { return 'low'; } };
 const MODELS = [
-  { id: 'deiza-solid-5', name: 'Solid 5', tag: 'El más capaz · 1M de contexto', desc: 'Metódico: planifica, verifica y resuelve lo difícil. Contexto de 1M, ve imágenes.', badge: 'Recomendado' },
-  { id: 'deiza-omniscient', get name() { return liquid55Live() ? 'Liquid 5.5' : 'Liquid 5.1'; }, tag: 'Equilibrado y agéntico', get desc() { return liquid55Live() ? 'Razonamiento adaptativo, contexto de 1M y visión.' : 'Rápido y equilibrado, contexto de 256K. Ve imágenes.'; }, badge: null },
-  { id: 'deiza-liquid-5.1', name: 'Liquid 5.1', desc: 'Generación anterior, contexto de 256K y visión.', badge: null, get hidden() { return !liquid55Live(); }, get legacy() { return liquid55Live(); } },
-  { id: 'deiza-liquid-5.5', name: 'Liquid 5.5', desc: 'Razonamiento adaptativo, contexto de 1M y visión.', badge: null, hidden: true },
+  { id: 'deiza-solid-5.5', name: 'Solid 5.5', tag: 'El más capaz · 1M de contexto', desc: 'Metódico: planifica, verifica y resuelve lo difícil. Contexto de 1M, ve imágenes.', badge: 'Recomendado' },
+  { id: 'deiza-omniscient', get name() { return liquid6Live() ? 'Liquid 6' : 'Liquid 5.5'; }, tag: 'Equilibrado y agéntico', get desc() { return liquid6Live() ? 'El nuevo Liquid: primeras respuestas rápidas, visión y contexto de 256K.' : 'Razonamiento adaptativo, contexto de 1M y visión.'; }, badge: null },
+  { id: 'deiza-liquid-6', name: 'Liquid 6', desc: 'Viernes 13 de noviembre, 00:00 (hora peninsular).', get hidden() { return liquid6Live(); }, get disabled() { return !liquid6Live(); }, badge: null },
+  { id: 'deiza-liquid-5.1', name: 'Liquid 5.1', desc: 'Generación anterior, contexto de 256K y visión.', badge: null, get hidden() { return !liquid55Live() || liquid6Live(); }, get legacy() { return liquid55Live(); } },
+  { id: 'deiza-liquid-5.5', name: 'Liquid 5.5', get desc() { return liquid6Live() ? 'Generación anterior, contexto de 256K y visión.' : 'Razonamiento adaptativo, contexto de 1M y visión.'; }, badge: null, get hidden() { return !liquid6Live(); }, get legacy() { return liquid6Live(); } },
+  { id: 'deiza-solid-5', name: 'Solid 5', desc: 'Generación anterior, contexto de 256K y visión.', badge: null, legacy: true },
   { id: 'deiza-gas', get name() { return gas55Live() ? 'GAS 5.5' : 'Gas 4.5'; }, tag: 'Rápido', get desc() { return gas55Live() ? 'Chat y código, visión, herramientas y contexto de 200K.' : 'Para cambios pequeños e ideas rápidas.'; }, badge: null },
   { id: 'deiza-gas-5.5', name: 'GAS 5.5', desc: '18 de octubre, 17:00 (hora peninsular).', get hidden() { return gas55Live(); }, get disabled() { return !gas55Live(); }, badge: null },
   { id: 'deiza-gas-4.5', name: 'Gas 4.5', get desc() { return gas55Live() ? 'Obsoleto · Generación anterior.' : 'Versión anterior fija.'; }, get hidden() { return !gas55Live(); }, get legacy() { return gas55Live(); }, badge: null },
@@ -186,7 +191,7 @@ const EFFORTS = [
   { id: 'ultra',  name: 'Ultra',       desc: 'Planifica a fondo, prueba y revisa su propio diff antes de terminar.' },
   { id: 'max',    name: 'Omnisciente', desc: 'Máximo razonamiento autónomo: razona, ejecuta, evalúa en bucle. Más lento y gasta más.' },
 ];
-const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5', 'deiza-solid-4.5': 'deiza-solid-5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
+const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5.5', 'deiza-solid-4.5': 'deiza-solid-5.5', 'deiza-solid': 'deiza-solid-5.5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
 const modelInfo = (id) => MODELS.find(m => m.id === (MODEL_ALIASES[id] || id)) || MODELS[0];
 const effortInfo = (id) => EFFORTS.find(e => e.id === id) || EFFORTS[1];
 const effortLevel = (id) => Math.max(1, EFFORTS.findIndex(e => e.id === id) + 1);
@@ -3014,7 +3019,13 @@ boot().catch((err) => {
 // Refresh an open composer at the scheduled boundary, including after sleep.
 let lastLiquid55 = liquid55Live();
 let lastGas55 = gas55Live();
+let lastLiquid6 = liquid6Live();
 function refreshLiquidLaunch() {
+  if (liquid6Live() !== lastLiquid6) {
+    lastLiquid6 = liquid6Live();
+    if (currentChoice().model === 'deiza-liquid-5.1') chooseModel({ model: 'deiza-liquid-5.5' });   // Liquid 5.1 retires
+    closeModelMenu(); repaintModelPills();
+  }
   const live = liquid55Live();
   if (gas55Live() !== lastGas55) {
     lastGas55 = gas55Live();

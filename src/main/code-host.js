@@ -33,9 +33,9 @@ const LANG_BY_EXT = {
   '.env': 'ini', '.ps1': 'powershell', '.lua': 'lua', '.dart': 'dart', '.diff': 'diff', '.txt': 'plaintext',
 };
 
-// Solid 5 first: the default for Code (1M of context)
-const MODELS = ['deiza-solid-5', 'deiza-omniscient', 'deiza-gas', 'deiza-gas-4.5', 'deiza-gas-5.5', 'deiza-liquid-5.1', 'deiza-liquid-5.5'];
-const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5', 'deiza-solid-4.5': 'deiza-solid-5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
+// Solid 5.5 first: the default for Code (1M of context). Solid 5 stays as the pinned previous generation.
+const MODELS = ['deiza-solid-5.5', 'deiza-omniscient', 'deiza-gas', 'deiza-gas-4.5', 'deiza-gas-5.5', 'deiza-liquid-5.1', 'deiza-liquid-5.5', 'deiza-liquid-6', 'deiza-solid-5'];
+const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5.5', 'deiza-solid-4.5': 'deiza-solid-5.5', 'deiza-solid': 'deiza-solid-5.5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
 const EFFORTS = ['low', 'medium', 'high', 'ultra', 'max'];
 const MODES = ['build', 'copilot', 'plan'];
 const SKILLS_TTL_MS = 60 * 1000;
@@ -69,6 +69,11 @@ function loadDoc(id) {
   doc.items = Array.isArray(doc.items) ? doc.items : [];
   doc.messages = Array.isArray(doc.messages) ? doc.messages : [];
   doc.seq = 0;
+  // 1.2.12: sessions from earlier versions were on Solid 5 only because it was the default; Solid 5.5 replaces it
+  if ((doc.modelV || 0) < 3) {
+    if (doc.model === 'deiza-solid-5') doc.model = 'deiza-solid-5.5';
+    doc.modelV = 3;
+  }
   docs.set(id, doc);
   return doc;
 }
@@ -278,7 +283,7 @@ function createSession(folder, mode, model, effort) {
     id, title: 'Nueva sesión', folder, mode: MODES.includes(mode) ? mode : (prefs.get('defaultMode') || 'build'),
     model: pickModel(model), effort: pickEffort(effort),
     pinned: false,
-    createdAt: now(), updatedAt: now(), messages: [], items: [], pendingNote: '', seq: 0,
+    createdAt: now(), updatedAt: now(), messages: [], items: [], pendingNote: '', seq: 0, modelV: 3,
   };
   docs.set(id, doc);
   saveNow(id);
@@ -1053,8 +1058,14 @@ function init(opts) {
   // 1.1.11: Solid 5 (1M context) becomes the default model for Code, once, for everyone still on the old default
   if (prefs.get('modelDefaultV') !== 2) {
     const cur = MODEL_ALIASES[prefs.get('defaultModel')] || prefs.get('defaultModel');
-    if (!cur || cur === 'deiza-omniscient') prefs.set('defaultModel', 'deiza-solid-5');
+    if (!cur || cur === 'deiza-omniscient') prefs.set('defaultModel', 'deiza-solid-5.5');
     prefs.set('modelDefaultV', 2);
+  }
+  // 1.2.12: Solid 5.5 replaces Solid 5 as the default, once (Solid 5 can still be picked in More models)
+  if (prefs.get('modelDefaultV') !== 3) {
+    const cur = MODEL_ALIASES[prefs.get('defaultModel')] || prefs.get('defaultModel');
+    if (!cur || cur === 'deiza-solid-5') prefs.set('defaultModel', 'deiza-solid-5.5');
+    prefs.set('modelDefaultV', 3);
   }
   resolveShellEnv(); // warm up: the first message should not wait for the login shell
   setInterval(() => {

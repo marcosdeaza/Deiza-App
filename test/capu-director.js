@@ -93,7 +93,7 @@ for (const legacy of [false, true]) {
 {
   const { Capu: C, timers: tm, advance: adv } = harness();
   assert.equal(C.formFor('deiza-gas-5.5'), 'gas'); assert.equal(C.formFor('deiza-gas-4.5'), 'gas');
-  assert.equal(C.formFor('deiza-solid-5'), 'solid'); assert.equal(C.formFor('deiza-omniscient'), 'liquid');
+  assert.equal(C.formFor('deiza-solid-5'), 'solid'); assert.equal(C.formFor('deiza-solid-5.5'), 'solid'); assert.equal(C.formFor('deiza-solid-5', { legacy: true }), 'solid:old'); assert.equal(C.formFor('deiza-omniscient'), 'liquid');
   assert.equal(C.formFor('deiza-liquid-5.1'), 'liquid'); assert.equal(C.formFor(undefined), 'liquid');
   // the body itself (Gas's wisp of vapour does not count)
   const box = (form) => {

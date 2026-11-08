@@ -17,7 +17,7 @@ const { app, BrowserWindow, ipcMain, session } = require('electron');
 const path = require('node:path');
 app.setPath('userData', ${JSON.stringify(scratch)});
 const doc = { id: 'test-session', title: 'Test Session', folder: '/test-folder', items: [], seq: 0,
-  mode: 'build', model: 'deiza-solid-5', effort: 'medium', running: false, updatedAt: Date.now() };
+  mode: 'build', model: 'deiza-solid-5.5', effort: 'medium', running: false, updatedAt: Date.now() };
 global.fixtureDoc = doc;
 global.codeGetDelay = 0;
 global.codeGetResponses = [];

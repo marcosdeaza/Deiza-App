@@ -40,8 +40,8 @@ const MAX_SESSION_ROUNDS = 2400;
 const MAX_SESSION_MS = 8 * 60 * 60 * 1000;
 // Real context windows of the Code engines (tokens). The vendored CLI modules assume 1M, which made
 // long sessions fail on every request; compaction starts at 70 % of the real window.
-const { liquid55Live, gas55Live } = require('./vendor/config');
-const CONTEXT_LIMITS = { get 'deiza-omniscient'() { return liquid55Live() ? 1048576 : 262144; }, 'deiza-liquid-5.1': 262144, 'deiza-liquid-5.5': 1048576, 'deiza-solid-5': 1048576, 'deiza-gas-4.5': 131072, get 'deiza-gas'() { return gas55Live() ? 200000 : 131072; }, 'deiza-gas-5.5': 200000 };
+const { liquid55Live, gas55Live, liquid6Live } = require('./vendor/config');
+const CONTEXT_LIMITS = { get 'deiza-omniscient'() { return liquid6Live() ? 256000 : liquid55Live() ? 1048576 : 262144; }, 'deiza-liquid-5.1': 262144, get 'deiza-liquid-5.5'() { return liquid6Live() ? 262144 : 1048576; }, 'deiza-liquid-6': 256000, 'deiza-solid-5.5': 1048576, 'deiza-solid-5': 262144, 'deiza-gas-4.5': 131072, get 'deiza-gas'() { return gas55Live() ? 200000 : 131072; }, 'deiza-gas-5.5': 200000 };
 const contextLimit = (model) => CONTEXT_LIMITS[model] || 262144;
 const MAX_TOKENS = 32768;
 
@@ -50,15 +50,17 @@ const MAX_TOKENS = 32768;
 const MODELS = {
   'deiza-liquid-5.1': { effort: true, vision: true },
   'deiza-liquid-5.5': { effort: true, vision: true },
-  'deiza-omniscient': { effort: true, vision: true },   // shown as Liquid 5.1
+  'deiza-liquid-6': { effort: true, vision: true },
+  'deiza-omniscient': { effort: true, vision: true },   // shown as Liquid 6 from 13-nov-2026, Liquid 5.5 before
+  'deiza-solid-5.5': { effort: true, vision: true },
   'deiza-solid-5': { effort: true, vision: true },
   'deiza-gas': { get effort() { return gas55Live(); }, get vision() { return gas55Live(); } },
   'deiza-gas-5.5': { get effort() { return gas55Live(); }, vision: true },
   'deiza-gas-4.5': { effort: false, vision: false },
 };
-const DEFAULT_MODEL = 'deiza-solid-5';
+const DEFAULT_MODEL = 'deiza-solid-5.5';
 // Sessions saved by earlier versions keep working under the new names.
-const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5', 'deiza-solid-4.5': 'deiza-solid-5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
+const MODEL_ALIASES = { 'deiza-solid-4.6': 'deiza-solid-5.5', 'deiza-solid-4.5': 'deiza-solid-5.5', 'deiza-solid': 'deiza-solid-5.5', 'deiza-gas-4.1': 'deiza-gas-4.5', 'deiza-liquid-5': 'deiza-omniscient', 'deiza-liquid': 'deiza-omniscient', 'deiza-vainilla': 'deiza-gas-4.5' };
 const normModel = (m) => (MODELS[m] ? m : MODEL_ALIASES[m] || DEFAULT_MODEL);
 
 // Effort levels: how hard the model reasons (when it can) and how far the agent is allowed to go.

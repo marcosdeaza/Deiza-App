@@ -21,7 +21,7 @@ const path = require('node:path');
 app.setPath('userData', process.env.CAPU_TEST_PROFILE);
 app.commandLine.appendSwitch('force-device-scale-factor', process.env.CAPU_TEST_DPR);
 const doc = { id: 'capu-local', title: 'Capu regression', folder: '/capu-local', items: [], seq: 0,
-  mode: 'build', model: 'deiza-solid-5', effort: 'medium', running: false, updatedAt: Date.now() };
+  mode: 'build', model: 'deiza-solid-5.5', effort: 'medium', running: false, updatedAt: Date.now() };
 const handle = (name, value) => ipcMain.handle(name, async () => value);
 handle('app:init', { mode: 'code', theme: 'dark', platform: 'win32', version: 'test', home: '/capu-local',
   titlebarHeight: 46, language: 'es', auth: { signedIn: true, user: { name: 'Capu Test', plan: 'signet' } } });
@@ -162,7 +162,7 @@ async function run(dpr) {
     assert.ok(Math.abs(report.anchor.dpr - dpr) < .01, 'Electron did not use requested display scale');
 
     for (const [scene, action] of [
-      ['liquid', { model: 'deiza-omniscient' }], ['solid', { model: 'deiza-solid-5' }], ['saiyan', { effort: 'max' }],
+      ['liquid', { model: 'deiza-omniscient' }], ['solid', { model: 'deiza-solid-5.5' }], ['saiyan', { effort: 'max' }],
     ]) {
       await ui.evaluate(patch => chooseModel(patch), action);
       if (scene !== 'saiyan') {
@@ -202,7 +202,7 @@ async function run(dpr) {
     assert.equal(await ui.evaluate(() => capu.player.reduced), true);
     assert.equal(await ui.evaluate(() => window.__capuStage === capu.el), true, 'changing motion remounted Capu');
     for (const [scene, action] of [
-      ['liquid', { model: 'deiza-omniscient' }], ['solid', { model: 'deiza-solid-5' }], ['saiyan', { effort: 'medium' }],
+      ['liquid', { model: 'deiza-omniscient' }], ['solid', { model: 'deiza-solid-5.5' }], ['saiyan', { effort: 'medium' }],
     ]) {
       if (scene === 'saiyan') {
         await ui.evaluate(patch => chooseModel(patch), action);
