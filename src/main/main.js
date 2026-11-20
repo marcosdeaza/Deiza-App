@@ -507,7 +507,9 @@ function attachContextMenu(wc) {
     }
     if (p.isEditable || p.selectionText) t.push({ role: 'copy', label: T('Copiar'), enabled: p.editFlags.canCopy });
     if (p.isEditable) t.push({ role: 'paste', label: T('Pegar'), enabled: p.editFlags.canPaste });
-    if (p.isEditable || !p.selectionText) t.push({ role: 'selectAll', label: T('Seleccionar todo') });
+    // Only in text fields: elsewhere (session rows, buttons) the page shows its own menu, and a second
+    // native menu with just «Seleccionar todo» used to open over it on Windows.
+    if (p.isEditable) t.push({ role: 'selectAll', label: T('Seleccionar todo') });
     if (!app.isPackaged || process.env.DEIZA_DEVTOOLS) {
       t.push({ type: 'separator' }, { label: T('Inspeccionar'), click: () => wc.inspectElement(p.x, p.y) });
     }

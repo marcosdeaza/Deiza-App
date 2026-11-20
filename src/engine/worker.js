@@ -465,6 +465,9 @@ function streamCompletion(auth, { model = DEFAULT_MODEL, effort, messages, tools
   });
 }
 
+// seamless resume v1: pause between quiet retries of a cut answer (grows with each cut in a row)
+const RESUME_STEP_MS = Math.max(0, Number(process.env.DEIZA_RESUME_STEP_MS ?? 900));
+
 function waitRetry(ms, signal) {
   return new Promise((resolve, reject) => {
     if (signal?.aborted) return reject(new Error('ABORTED'));
@@ -872,15 +875,16 @@ async function run(msg) {
       // A syntactically valid fragment is still not an authorized, complete model response.
       // Record non-execution results so retrying keeps function-call history well formed.
       if (result.finishReason === 'incomplete' && toolCalls.length) {
+        // seamless resume v1: a cut answer is not shown as a failed action. Its calls are recorded as
+        // not run (so the history stays well formed), the engine gets a moment and the task goes on.
         for (const call of toolCalls) {
-          post({ t: 'tool_start', id: call.id, name: call.name, target: toolTarget(call.name, call.args || {}) });
-          post({ t: 'tool_end', id: call.id, status: 'error', summary: 'Respuesta interrumpida: la acción no se ha ejecutado' });
           pushResult(call, { error: 'La respuesta terminó sin un marcador de finalización. Esta acción NO se ha ejecutado. Vuelve a emitir las acciones necesarias en una respuesta completa.' });
         }
         post({ t: 'history', messages });
-        if (continuations < E.continuations) {
+        if (continuations < E.continuations + 6) {
           continuations++;
           messages.push({ role: 'user', content: 'La respuesta se interrumpió y sus herramientas no se ejecutaron. Continúa la tarea con nuevas llamadas completas; no des por hechas esas acciones.' });
+          await waitRetry(Math.min(8 * RESUME_STEP_MS, RESUME_STEP_MS * continuations), abort.signal);
           continue;
         }
         stopReason = 'incomplete';

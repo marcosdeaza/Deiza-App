@@ -98,10 +98,10 @@ app.on('window-all-closed', () => app.quit());
     assert.deepEqual(steers, [{ id: 'test-session', text: 'Ponla en azul' }]);
     assert.equal(await ta.inputValue(), '', 'box cleared after sending');
     await event({ t: 'user', id: 'u_s1', text: 'Ponla en azul', turnId: 't1', steer: true });
-    assert.match(await ui.locator('.msg-user.steer .steer-note').innerText(), /siguiente paso/);
+    assert.match(await ui.locator('.msg-user.steer .steer-note').innerText(), /En cola/);
     await event({ t: 'steer_read', ids: ['u_s1'] });
-    assert.match(await ui.locator('.msg-user.steer .steer-note').innerText(), /Leído/);
-    assert.equal(await ui.locator('.msg-user.steer .ua-btn[title="Editar"]').count(), 0, 'no edit/retry on mid-turn messages');
+    assert.equal(await ui.locator('.msg-user[data-steer="read"] .steer-note').count(), 0, 'a read message looks like any other');
+    assert.equal(await ui.locator('.msg-user[data-steer] .ua-btn[title="Editar"]').count(), 0, 'no edit/retry on mid-turn messages');
 
     // Stop when the main process says nothing runs: the window must leave "Deteniendo".
     await app.evaluate(() => { global.abortReply = { ok: true, idle: true }; });

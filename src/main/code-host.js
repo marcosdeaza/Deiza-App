@@ -988,9 +988,13 @@ function setupIpc(c) {
     broadcastList();
     return doc.pinned;
   });
-  handle('code:session-menu', (id) => new Promise((resolve) => {
+  handle('code:session-menu', (id) => new Promise((resolveRaw) => {
     const doc = loadDoc(id);
-    if (!doc) return resolve(null);
+    if (!doc) return resolveRaw(null);
+    // On Windows the item's click can arrive well after the menu closes: settle once, and give the
+    // click time before treating the close as "nothing chosen" (it used to lose «Eliminar sesión»).
+    let settled = false;
+    const resolve = (v) => { if (!settled) { settled = true; resolveRaw(v); } };
     const isPinned = Boolean(doc.pinned);
     const menu = Menu.buildFromTemplate([
       { label: isPinned ? T('Desfijar sesión') : T('Fijar sesión'), click: () => resolve(isPinned ? 'unpin' : 'pin') },
@@ -999,7 +1003,7 @@ function setupIpc(c) {
       { type: 'separator' },
       { label: T('Eliminar sesión'), click: () => resolve('delete') },
     ]);
-    menu.popup({ window: ctx.getWindow() || undefined, callback: () => setTimeout(() => resolve(null), 50) });
+    menu.popup({ window: ctx.getWindow() || undefined, callback: () => setTimeout(() => resolve(null), 600) });
   }));
   handle('code:revert', ({ id, turnId } = {}) => revert(id, turnId));
   // Manual compaction (the agent also compacts on its own at 70 % of the window)

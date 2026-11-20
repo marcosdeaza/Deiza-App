@@ -1,3 +1,4 @@
+process.env.DEIZA_RESUME_STEP_MS = '0';
 const fs = require('fs');
 const os = require('os');
 const vm = require('vm');
@@ -300,9 +301,11 @@ test('complete JSON calls in an EOF-only response never execute and have paired 
 });
 
 test('repeated incomplete streams with tool calls remain bounded and never execute', async () => {
-  const h = harness({ normal: Array.from({ length: 4 }, (_, i) => answer('', [call(`unsafe${i}`, 'write_file', { path: 'icon.txt', content: 'blue' })], 'incomplete')) });
+  // seamless resume v1: cut answers are retried quietly, up to the effort budget plus six (low: 3 + 6)
+  const h = harness({ normal: Array.from({ length: 12 }, (_, i) => answer('', [call(`unsafe${i}`, 'write_file', { path: 'icon.txt', content: 'blue' })], 'incomplete')) });
   assert.equal((await h.run()).stopReason, 'incomplete');
-  assert.equal(normalRequests(h).length, 4);
+  assert.equal(normalRequests(h).length, 10);
+  assert(!h.events.some(event => event.t === 'tool_end' && event.status === 'error'), 'a cut answer is not shown as a failed action');
   assert.equal(reviewRequests(h).length, 0);
   assert.equal(h.executions.length, 0);
   pairedHistory(h);

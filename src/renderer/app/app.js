@@ -791,8 +791,8 @@ function renderHero() {
   box.append(greet);
   box.append(h('p', { class: 'sub', text: S.pendingFolder ? tildeHome(S.pendingFolder) : 'Elige una carpeta y pide un cambio, un arreglo o una app entera.' }));
   if (S.usage && S.usage.error === 'plan') {
-    box.append(h('div', { class: 'gate' }, h('h3', { text: 'Deiza Code está incluido en Friend y Signet' }),
-      h('p', { text: 'Tu cuenta tiene el plan gratuito. Con un plan de pago tienes el agente de Deiza Code y la ventana de uso de 5 horas.' }),
+    box.append(h('div', { class: 'gate' }, h('h3', { text: 'Deiza Code está en todos los planes de pago y en la prueba gratis' }),
+      h('p', { text: 'Tu cuenta tiene el plan Free. Actívate una semana de prueba sin tarjeta desde el chat, o elige un plan desde 4,95 € al mes.' }),
       h('div', { class: 'row' }, h('button', { class: 'btn primary small', onclick: () => deiza.chatGo('plans') }, 'Ver planes'))));
     return box;
   }
@@ -869,10 +869,12 @@ function renderItem(it) {
       if (it.attachments && it.attachments.length) box.append(h('div', { class: 'msg-atts' }, it.attachments.map(a =>
         h('span', { class: 'file-att', title: a.name }, icon(a.kind === 'folder' ? 'folder' : a.kind === 'image' ? 'image' : 'file'), h('span', { text: a.name })))));
       if (it.text) box.append(h('div', { class: 'bubble', text: it.text }));
-      if (it.steer) {
-        box.classList.add('steer');
-        const label = it.steer === 'read' ? T('Leído mientras trabajaba') : it.steer === 'returned' ? T('Sin leer: lo tienes en la caja de escribir') : T('Se leerá en el siguiente paso');
-        box.append(h('div', { class: `steer-note ${it.steer}`, text: label }));
+      // quiet queue v1: once the agent has read it, a message written mid-task is just a message.
+      // While it waits it is dimmed with a plain «En cola»; no badges, dots or dashed borders.
+      if (it.steer) box.dataset.steer = it.steer;
+      if (it.steer && it.steer !== 'read') {
+        box.classList.add('steer', it.steer);
+        box.append(h('div', { class: 'steer-note', text: it.steer === 'returned' ? T('No llegó a leerse · está en la caja de escribir') : T('En cola') }));
       }
       box.append(userActions(it, box));
       return box;
@@ -1221,7 +1223,7 @@ function renderError(it) {
     box.append(h('div', { class: 'h', text: 'Tu sesión de Deiza ha caducado' }), h('p', { text: 'Vuelve a iniciar sesión en la pestaña Chat y reintenta.' }),
       h('div', { class: 'row' }, h('button', { class: 'btn primary small', onclick: () => deiza.chatGo('login') }, 'Iniciar sesión')));
   } else if (it.code === 'plan') {
-    box.append(h('div', { class: 'h', text: 'Deiza Code está incluido en Friend y Signet' }), h('p', { text: 'Tu plan actual no incluye el agente.' }),
+    box.append(h('div', { class: 'h', text: 'Deiza Code está en todos los planes de pago y en la prueba gratis' }), h('p', { text: 'Tu plan actual no incluye el agente. Prueba una semana gratis o elige un plan desde 4,95 € al mes.' }),
       h('div', { class: 'row' }, h('button', { class: 'btn primary small', onclick: () => deiza.chatGo('plans') }, 'Ver planes')));
   } else if (it.code === 'model_limit') {
     const name = modelInfo(it.message).name;

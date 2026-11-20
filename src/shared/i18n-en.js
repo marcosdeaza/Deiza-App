@@ -14,7 +14,7 @@
     'Viernes 13 de noviembre, 00:00 (hora peninsular).': 'Friday 13 November, 00:00 (Madrid time).',
     'Generación anterior, contexto de 256K y visión.': 'Previous generation, 256K context and vision.',
     'Leído mientras trabajaba': 'Read while working', 'Se leerá en el siguiente paso': 'Will be read at the next step',
-    'Sin leer: lo tienes en la caja de escribir': 'Not read: it is back in the text box',
+    'Sin leer: lo tienes en la caja de escribir': 'Not read: it is back in the text box', 'No llegó a leerse · está en la caja de escribir': 'Not read · it is back in the text box', 'En cola': 'Queued',
     'Escribe mientras trabaja: lo leerá en el siguiente paso…': 'Write while it works: it reads it at the next step…',
     'Enviar ahora: lo leerá mientras trabaja (Intro)': 'Send now: it reads it while working (Enter)', 'Enviar mientras trabaja': 'Send while working',
     'Los adjuntos se envían cuando termine; el texto lo lee ya.': 'Attachments go when it finishes; the text is read now.',
