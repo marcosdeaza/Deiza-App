@@ -376,15 +376,31 @@ function createChatView() {
   wc.on('did-navigate-in-page', (_e, url) => { rememberChatPath(url); navState(); });
   wc.on('page-title-updated', navState);
   wc.on('did-finish-load', () => { chatReady = true; });
+  // clock check v1: deiza.org's certificate is renewed every ~2 months, so a computer whose clock is a day or more
+  // off rejects the new one with ERR_CERT_DATE_INVALID. Remember the rejected dates to tell the user to fix the clock.
+  let rejectedCert = null;
+  wc.on('certificate-error', (_e, _url, _error, certificate) => {
+    rejectedCert = certificate ? { start: certificate.validStart, expiry: certificate.validExpiry } : null;
+  });
   wc.on('did-fail-load', (_e, code, desc, url, isMainFrame) => {
     if (!isMainFrame || code === -3) return; // -3 = aborted by a new navigation
-    wc.loadFile(path.join(RENDERER, 'offline/index.html'), { query: { url, reason: desc || String(code) } });
+    const query = { url, reason: desc || String(code) };
+    if (code === -201) Object.assign(query, clockHint(rejectedCert)); // -201 = ERR_CERT_DATE_INVALID
+    wc.loadFile(path.join(RENDERER, 'offline/index.html'), { query });
   });
   wc.on('render-process-gone', (_e, details) => {
     if (details.reason === 'clean-exit') return;
     wc.loadFile(path.join(RENDERER, 'offline/index.html'), { query: { url: `${DEIZA_ORIGIN}/workspace`, reason: 'crash' } });
   });
   attachContextMenu(wc);
+}
+
+// ERR_CERT_DATE_INVALID on deiza.org means the computer's clock is wrong: say which way, with the dates to show.
+function clockHint(cert, now = Date.now()) {
+  const start = cert && cert.start ? cert.start * 1000 : 0;
+  const expiry = cert && cert.expiry ? cert.expiry * 1000 : 0;
+  const clock = start && now < start ? 'behind' : expiry && now > expiry ? 'ahead' : 'wrong';
+  return { clock, now: String(now), certStart: start ? String(start) : '' };
 }
 
 function rememberChatPath(url) {

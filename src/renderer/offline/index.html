@@ -17,19 +17,40 @@
   button { font: 500 14px Inter, system-ui, sans-serif; background: #ac3945; color: #f5efe8; border: 0; border-radius: 11px; height: 38px; padding: 0 18px; cursor: pointer; }
   button:hover { filter: brightness(1.1); }
   small { display: block; margin-top: 18px; color: #6f6358; font-size: 12px; }
+  .how { text-align: left; color: #ebe6e0; background: #262120; border-radius: 11px; padding: 12px 16px; margin: -8px 0 24px; font-size: 13.5px; }
+  .how b { font-weight: 600; }
+  [hidden] { display: none; }
 </style>
 </head>
 <body>
 <main>
   <div class="rose"></div>
-  <h1>No llegamos a Deiza</h1>
-  <p>Parece que no hay conexión o deiza.org no responde. El modo Code sigue disponible con tus sesiones guardadas.</p>
+  <h1 id="title">No llegamos a Deiza</h1>
+  <p id="text">Parece que no hay conexión o deiza.org no responde. El modo Code sigue disponible con tus sesiones guardadas.</p>
+  <div class="how" id="how" hidden>
+    <div><b>Windows:</b> Configuración › Hora e idioma › Fecha y hora › activa «Establecer la hora automáticamente» y pulsa «Sincronizar ahora».</div>
+    <div><b>macOS:</b> Ajustes del Sistema › General › Fecha y hora › activa «Ajustar fecha y hora automáticamente».</div>
+  </div>
   <button id="retry">Reintentar</button>
   <small id="reason"></small>
 </main>
 <script>
   const q = new URLSearchParams(location.search);
   document.getElementById('reason').textContent = q.get('reason') || '';
+  // clock check v1: the main process sets clock=behind|ahead|wrong on ERR_CERT_DATE_INVALID
+  const clock = q.get('clock');
+  if (clock) {
+    const day = (ms) => new Date(Number(ms)).toLocaleString('es-ES', { dateStyle: 'long', timeStyle: 'short' });
+    const now = q.get('now') ? day(q.get('now')) : '';
+    document.getElementById('title').textContent = 'Revisa la fecha y hora';
+    document.getElementById('text').textContent =
+      clock === 'behind' && q.get('certStart')
+        ? `Tu ordenador dice que es ${now}, pero la conexión segura de deiza.org es del ${day(q.get('certStart'))}. Con la hora atrasada no se puede conectar.`
+        : clock === 'ahead'
+          ? `Tu ordenador dice que es ${now}, una fecha adelantada. Con la hora mal no se puede conectar de forma segura.`
+          : 'La fecha y hora de tu ordenador no parecen correctas y por eso no se puede conectar de forma segura con deiza.org.';
+    document.getElementById('how').hidden = false;
+  }
   const retry = () => window.deizaOffline && window.deizaOffline.retry(q.get('url') || '');
   document.getElementById('retry').onclick = retry;
   window.addEventListener('online', retry);

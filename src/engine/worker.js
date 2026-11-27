@@ -456,7 +456,10 @@ function streamCompletion(auth, { model = DEFAULT_MODEL, effort, messages, tools
     }
     req.on('timeout', () => req.destroy(new Error('El motor no respondió a tiempo.')));
     req.on('error', (err) => {
-      const error = new Error(err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN' ? 'Sin conexión con deiza.org.' : err.message);
+      const error = new Error(err.code === 'ENOTFOUND' || err.code === 'EAI_AGAIN' ? 'Sin conexión con deiza.org.'
+        : err.code === 'CERT_NOT_YET_VALID' || err.code === 'CERT_HAS_EXPIRED'
+          ? 'La fecha y hora de tu ordenador no son correctas: ponlas en automático para conectar con deiza.org.'
+          : err.message);
       error.code = err.code;
       finish(error);
     });
