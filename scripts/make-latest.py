@@ -18,5 +18,7 @@ out = {"version": V, "date": datetime.date.today().isoformat(), "notes": notes, 
        "sizes": {k: os.path.getsize(os.path.join(R, v)) for k, v in files.items()},
        "bytes": {x: os.path.getsize(os.path.join(R, x)) for x in allf},
        "sha256": {x: sha(os.path.join(R, x)) for x in allf}}
+# DEIZA_MIN_VERSION: installed apps (1.2.14+) below it must update (their dialog has no "Más tarde")
+if os.environ.get("DEIZA_MIN_VERSION"): out["min_version"] = os.environ["DEIZA_MIN_VERSION"]
 json.dump(out, open(os.path.join(R, 'latest.json'), 'w'), indent=2, ensure_ascii=False)
 print(' '.join(allf))

@@ -84,5 +84,8 @@
     'Eliminar sesión': 'Delete session', '¿Eliminar «{name}»?': 'Delete “{name}”?',
     'Se borrará el historial de esta sesión en este equipo. Los archivos de tu proyecto no se tocarán.': 'This session history will be deleted on this machine. Your project files will not be touched.',
     'Eliminar': 'Delete', 'Cancelar': 'Cancel',
+    'Reiniciar y actualizar': 'Restart and update', 'Deiza {v} está lista': 'Deiza {v} is ready',
+    'Esta actualización es necesaria para seguir conectando con Deiza. Tarda unos segundos y tus chats y sesiones se conservan.': 'This update is required to keep connecting to Deiza. It takes a few seconds and your chats and sessions are kept.',
+    'Tarda unos segundos y tus chats y sesiones se conservan.': 'It takes a few seconds and your chats and sessions are kept.',
   };
 }));

@@ -21,6 +21,11 @@ const { T } = require('../shared/i18n');
 
 const CHECK_EVERY_MS = 3 * 60 * 60 * 1000;
 const FOCUS_CHECK_MIN_MS = 30 * 60 * 1000;
+// auto update v1: new versions download on their own; once ready the app asks to restart, and asks again
+// after REMIND_MS if the user says "Más tarde". Below latest.json's min_version there is no "Más tarde".
+const REMIND_MS = 2 * 60 * 60 * 1000;
+let lastPrompt = 0;
+let prompting = false;
 
 let ORIGIN = 'https://deiza.org';
 let send = () => {};
@@ -117,6 +122,8 @@ async function check({ manual = false, quiet = false } = {}) {
       const busyWithIt = ['downloading', 'ready', 'installing'].includes(status.state) && status.version === info.version;
       if (!busyWithIt) setStatus({ state: 'available', version: info.version, notes: info.notes || '' });
       if (!busyWithIt && testFeed() && process.env.DEIZA_UPDATE_AUTO === '1') start();
+      else if (!busyWithIt && !manual && autoUpdatable(info)) start();
+      else if (status.state === 'ready' && !manual) promptRestart();
       if (manual) {
         const r = await dialog.showMessageBox(getWindow(), {
           type: 'info', buttons: [T('Actualizar'), T('Más tarde')], defaultId: 0, cancelId: 1,
@@ -206,6 +213,7 @@ async function start() {
     prepared = ready;
     setStatus({ state: 'ready', version, method: p.method });
     if (testFeed() && process.env.DEIZA_UPDATE_AUTO === '1') setTimeout(restart, 1500);
+    else if (p.method !== 'open') promptRestart();
     if (p.method === 'open') shell.openPath(dest).then((err) => { if (err) shell.showItemInFolder(dest); });
   } catch (err) {
     prepared = null;
@@ -275,6 +283,40 @@ nohup "$EXE" >/dev/null 2>&1 &
   } catch (err) {
     setStatus({ state: 'error', version: p.version, error: String(err.message || err).slice(0, 160) });
   }
+}
+
+/** latest.json "min_version": versions below it must update (the dialog has no "Más tarde"). */
+const mustUpdate = (info) => Boolean(info && info.min_version && newer(info.min_version, app.getVersion()));
+
+/** Downloads that install in place go on their own; .deb packages that need a password do not. */
+function autoUpdatable(info) {
+  const p = plan(info);
+  return Boolean(p && p.method !== 'open');
+}
+
+/** Ask to restart into the downloaded version, never while Deiza Code is working, at most every REMIND_MS. */
+async function promptRestart() {
+  if (prompting || status.state !== 'ready' || !prepared) return;
+  const required = mustUpdate(latest);
+  if (!required && Date.now() - lastPrompt < REMIND_MS) return;
+  if (isBusy()) { setTimeout(promptRestart, 60 * 1000).unref(); return; }
+  prompting = true;
+  lastPrompt = Date.now();
+  try {
+    const r = await dialog.showMessageBox(getWindow(), {
+      type: 'info',
+      buttons: required ? [T('Reiniciar y actualizar')] : [T('Reiniciar y actualizar'), T('Más tarde')],
+      defaultId: 0, cancelId: required ? 0 : 1,
+      message: T('Deiza {v} está lista', { v: prepared.version }),
+      detail: required
+        ? T('Esta actualización es necesaria para seguir conectando con Deiza. Tarda unos segundos y tus chats y sesiones se conservan.')
+        : (latest && latest.notes) || T('Tarda unos segundos y tus chats y sesiones se conservan.'),
+    });
+    if (r.response === 0) await restart();
+  } finally {
+    prompting = false;
+  }
+  if (status.state === 'ready') setTimeout(promptRestart, required ? 5 * 60 * 1000 : REMIND_MS).unref();
 }
 
 function openDownload() {
