@@ -64,6 +64,8 @@ const MODEL_BADGES = {
   'deiza-liquid-6': '\x1b[1;38;5;81m[LIQUID 6]\x1b[0m',
   get 'deiza-solid'() { return `\x1b[1m\x1b[38;2;184;74;85m[${MODEL_INFO['deiza-solid'].tag}]\x1b[0m`; },
   'deiza-solid-5.5': '\x1b[1m\x1b[38;2;184;74;85m[SOLID 5.5]\x1b[0m',
+  'deiza-plasma': '\x1b[1m\x1b[38;2;228;120;150m[PLASMA 1.0]\x1b[0m',
+  'deiza-plasma-1.0': '\x1b[1m\x1b[38;2;228;120;150m[PLASMA 1.0]\x1b[0m',
   'deiza-solid-5': '\x1b[1m\x1b[38;2;184;74;85m[SOLID 5]\x1b[0m',
   get 'deiza-gas'() { return `\x1b[1;38;5;114m[${MODEL_INFO['deiza-gas'].tag}]\x1b[0m`; },
 };
@@ -78,6 +80,7 @@ function renderModelSelector(currentModel = 'deiza-liquid') {
   const list = [
     { num: '1', key: 'deiza-liquid',   short: 'liquid',   info: MODEL_INFO['deiza-liquid'],   color: C.cyan },
     { num: '2', key: 'deiza-solid',    short: 'solid',    info: MODEL_INFO['deiza-solid'],    color: C.granateBright },
+    { num: '4', key: 'deiza-plasma',   short: 'plasma',   info: MODEL_INFO['deiza-plasma'],   color: '\x1b[38;2;228;120;150m' },
     { num: '3', key: 'deiza-gas',      short: 'gas',      info: MODEL_INFO['deiza-gas'],      color: C.green },
   ];
   // previous generations, pinned: Liquid 5.5 once Liquid 6 is out (5.1 is retired then), Solid 5
@@ -96,7 +99,7 @@ function renderModelSelector(currentModel = 'deiza-liquid') {
     out += `  ${mark} ${C.bold}[${item.num}]${C.reset} ${item.color}${item.info.name.padEnd(18)}${C.reset} ${C.white}/model ${item.short}${C.reset}${actBadge}\n`;
     out += `      ${C.gray}${item.info.desc}${C.reset}\n`;
   }
-  out += `\n  ${C.gray}Atajos directos: ${C.white}/liquid${C.gray} · ${C.white}/solid${C.gray} · ${C.white}/gas${C.reset}\n`;
+  out += `\n  ${C.gray}Atajos directos: ${C.white}/liquid${C.gray} · ${C.white}/plasma${C.gray} · ${C.white}/solid${C.gray} · ${C.white}/gas${C.reset}\n`;
   return out;
 }
 
@@ -419,6 +422,7 @@ const COMMANDS_REGISTRY = [
   { cmd: '/effort', args: '[low|medium|high|ultra|max]', desc: 'Controlar el razonamiento; más esfuerzo puede tardar y consumir más', cat: 'Configuración' },
   { cmd: '/model', args: '[1-3|nombre]', get desc() { return `Cambiar de modelo (${MODEL_INFO['deiza-liquid'].name}, ${MODEL_INFO['deiza-solid'].name}, ${MODEL_INFO['deiza-gas'].name})`; }, cat: 'Configuración' },
   { cmd: '/liquid', args: '', get desc() { return `Activar ${MODEL_INFO['deiza-liquid'].name} (${MODEL_INFO['deiza-liquid'].badge})`; }, cat: 'Modelos' },
+  { cmd: '/plasma', args: '', get desc() { return `Activar ${MODEL_INFO['deiza-plasma'].name} (eficiencia extrema · 1M tokens)`; }, cat: 'Modelos' },
   { cmd: '/solid', args: '', get desc() { return `Activar modelo ${MODEL_INFO['deiza-solid'].name} (El más capaz · metódico, código e investigación)`; }, cat: 'Modelos' },
   { cmd: '/gas', args: '', desc: 'Activar modelo Deiza Gas (El más rápido y ligero)', cat: 'Modelos' },
   { cmd: '/endpoint', args: '[url|deiza]', desc: 'Usar otro motor OpenAI-compatible (Ollama, vLLM...) o volver a Deiza', cat: 'Configuración' },

@@ -23,7 +23,7 @@ const DEIZA_DIR = path.join(os.homedir(), '.deiza');
 const CONFIG_FILE = path.join(DEIZA_DIR, 'config.json');
 const SESSIONS_DIR = path.join(DEIZA_DIR, 'sessions');
 
-const VERSION = '2.5.11';
+const VERSION = '2.5.13';
 const DEFAULT_DEIZA_API = 'https://deiza.org';
 const DEFAULT_MODEL = 'deiza-solid';   // 1M of context: the default for coding since 2.4.0
 
@@ -44,7 +44,7 @@ const effortForModel = (cfg, model = cfg.model) => {
   const value = isGas55Model(model) ? (cfg.gasEffort || 'low') : cfg.effort;
   return modelSupportsEffort(model) && EFFORTS.includes(value) ? value : undefined;
 };
-const NATIVE_MODELS = ['deiza-gas-4.5', 'deiza-gas-5.5', 'deiza-liquid', 'deiza-solid', 'deiza-gas', 'deiza-liquid-5.1', 'deiza-liquid-5.5', 'deiza-liquid-6', 'deiza-solid-5', 'deiza-solid-5.5'];
+const NATIVE_MODELS = ['deiza-gas-4.5', 'deiza-gas-5.5', 'deiza-liquid', 'deiza-solid', 'deiza-gas', 'deiza-liquid-5.1', 'deiza-liquid-5.5', 'deiza-liquid-6', 'deiza-solid-5', 'deiza-solid-5.5', 'deiza-plasma', 'deiza-plasma-1.0'];
 
 const MODEL_ALIASES = {
   'liquid': 'deiza-liquid',
@@ -57,6 +57,13 @@ const MODEL_ALIASES = {
   'deiza-liquid-5': 'deiza-liquid',
   '5': 'deiza-liquid',
   '1': 'deiza-liquid',
+
+  // 2.5.12: Plasma 1.0, between Liquid and Solid
+  'plasma': 'deiza-plasma',
+  'plasma-1': 'deiza-plasma',
+  'plasma-1.0': 'deiza-plasma-1.0',
+  'plasma1': 'deiza-plasma',
+  'deiza-plasma-1': 'deiza-plasma',
 
   'solid': 'deiza-solid',
   // 2.5.10: Solid 5.5 is the generic Solid; "solid-5" now pins the previous generation
@@ -136,6 +143,10 @@ Object.defineProperties(MODEL_INFO['deiza-liquid-5.5'], {
 });
 MODEL_INFO['deiza-liquid-6'] = { ...MODEL_INFO['deiza-liquid'], id: 'deiza-liquid-6', shortName: 'liquid-6', name: 'Deiza Liquid 6', badge: 'Liquid 6 · 256K tokens', tag: 'LIQUID 6', get desc() { return liquid6Live() ? 'Liquid 6, versión fija.' : LIQUID6_SOON; } };
 MODEL_INFO['deiza-solid-5.5'] = { ...MODEL_INFO['deiza-solid'], id: 'deiza-solid-5.5', shortName: 'solid-5.5', name: 'Deiza Solid 5.5', badge: 'Solid 5.5 · 1M de contexto', tag: 'SOLID 5.5', default: false };
+MODEL_INFO['deiza-plasma'] = { id: 'deiza-plasma', shortName: 'plasma', name: 'Deiza Plasma 1.0', badge: 'Plasma 1.0 · 1M tokens', tag: 'PLASMA 1.0',
+  desc: 'Eficiencia extrema, entre Liquid y Solid: sesiones largas con cuidado y sin gastar cuota de más. 1M de contexto y herramientas.',
+  tier: 'Eficiencia', speed: 'Rápido', default: false };
+MODEL_INFO['deiza-plasma-1.0'] = { ...MODEL_INFO['deiza-plasma'], id: 'deiza-plasma-1.0', shortName: 'plasma-1.0', desc: 'Plasma 1.0, versión fija.' };
 MODEL_INFO['deiza-solid-5'] = { ...MODEL_INFO['deiza-solid'], id: 'deiza-solid-5', shortName: 'solid-5', name: 'Deiza Solid 5', badge: 'Solid 5 · 256K de contexto', tag: 'SOLID 5', desc: 'Generación anterior, versión fija. Contexto de 256K tokens y visión.', default: false };
 
 MODEL_INFO['deiza-gas-5.5'] = { id: 'deiza-gas-5.5', name: 'Deiza GAS 5.5', tag: 'GAS 5.5', desc: 'Disponible desde el 18 de octubre a las 17:00, hora peninsular.', shortName: 'gas-5.5' };
@@ -150,6 +161,8 @@ const CONTEXT_LIMITS = {
   'deiza-liquid-6': 256000,
   'deiza-solid': 1048576,
   'deiza-solid-5.5': 1048576,
+  'deiza-plasma': 1048576,
+  'deiza-plasma-1.0': 1048576,
   get 'deiza-solid-5'() { return solid55Live() ? 262144 : 1048576; },
   get 'deiza-gas'() { return gas55Live() ? 200000 : 131072; },
   'deiza-gas-4.5': 131072, 'deiza-gas-5.5': 200000,

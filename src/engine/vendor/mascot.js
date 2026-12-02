@@ -7,7 +7,8 @@
  * vive en la app de escritorio y en deiza.org; aquí están el retrato, sus frases y /capu.
  *
  * Como en la app, cada modelo tiene su Capu: Gas es pequeño y violeta (6 columnas, con una voluta
- * de vapor), Liquid es el de siempre y Solid un granate tallado, más grande (10 × 6) y con vetas de oro.
+ * de vapor), Liquid es el de siempre Solid un granate tallado, más grande (10 × 6) y con vetas de oro, y Plasma un trozo de
+ * espacio profundo: índigo con estrellas, una galaxia en la barriga y un anillo con su luna.
  */
 
 const fs = require('fs');
@@ -110,8 +111,24 @@ const SOLID_POSES = {
   bloom: ['X.RR..RR.X', 'XRRRRRRRRX', 'XXRRRRRRXx', ...SOLID_BODY('closed')],
   wilt: ['..........', '..........', 'XXX.XX.X..', ...SOLID_BODY('closed')],
 };
+// Plasma 1.0: espacio profundo. Cuerpo índigo con estrellas, una galaxia pequeña en la barriga y un anillo
+// inclinado que sobresale por los lados (10 × 10).
+const PLASMA_BODY = (eyes) => {
+  const open = '.XX.XX.Xx.', shut = '.XXXXXXXx.', up = '.XXX.XX.x.';
+  const e = eyes === 'closed' ? [shut, open] : eyes === 'up' ? [up, up] : [open, open];
+  return ['.XXXXXXnx.', '.XNXXXXXx.', ...e, '.XXXXmPmx.', '.XmXXXnPx.', 'IbbbbbbbbI', '..X....X..'];
+};
+const PLASMA_POSES = {
+  idle: ['.XX.......', '.XXX.XX..N', ...PLASMA_BODY('open')],
+  blink: ['.XX.......', '.XXX.XX..N', ...PLASMA_BODY('closed')],
+  look: ['.XX......N', '.XXX.XX...', ...PLASMA_BODY('up')],
+  bloom: ['.X.R..R.X.', '.XRRRRRRX.', ...PLASMA_BODY('closed')],
+  wilt: ['..........', '.XXX.X....', ...PLASMA_BODY('closed')],
+};
 const CAPU_FORMS = {
   liquid: { poses: CAPU_POSES, rgb: {} },
+  plasma: { poses: PLASMA_POSES, rgb: { X: [59, 52, 134], x: [41, 35, 95], R: [255, 209, 244], m: [123, 79, 208], P: [255, 111, 209],
+    n: [255, 255, 255], N: [155, 231, 255], b: [143, 211, 255], I: [79, 143, 194] } },
   gas: { poses: GAS_POSES, rgb: { X: [156, 108, 203], x: [122, 76, 168], R: [238, 220, 251] } },
   solid: { poses: SOLID_POSES, rgb: { X: [169, 51, 63], x: [123, 33, 48] } },
 };
@@ -160,7 +177,7 @@ const liquid6Out = () => Date.now() >= Date.parse('2026-11-13T00:00:00+01:00');
  *  A retired generation that is still available gets the same Capu in old mode. */
 function capuForm(model) {
   const m = String(model || '').toLowerCase();
-  const base = /gas/.test(m) ? 'gas' : /solid/.test(m) ? 'solid' : 'liquid';
+  const base = /gas/.test(m) ? 'gas' : /solid/.test(m) ? 'solid' : /plasma/.test(m) ? 'plasma' : 'liquid';
   return CAPU_LEGACY.test(m) || (/liquid-5\.5$/.test(m) && liquid6Out()) ? `${base}:old` : base;
 }
 
